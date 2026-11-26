@@ -1,0 +1,12 @@
+# File tạm / hệ điều hành
+Thumbs.db
+.DS_Store
+*.tmp
+*.log
+
+# File máy ảo (nếu có dựng thêm VMware/VirtualBox)
+*.vmdk
+*.vdi
+*.vhd
+*.vhdx
+*.ova

@@ -1,0 +1,41 @@
+! ==============================================================================
+! CẤU HÌNH CORE SWITCH (L3 - 3560-24PS)
+! Thiết bị: SW-CORE
+! ==============================================================================
+
+enable
+configure terminal
+hostname SW-CORE
+ip routing
+spanning-tree mode rapid-pvst
+
+interface Gi0/1
+ description Link to SW-DIST1
+ no switchport
+ ip address 10.10.1.2 255.255.255.252
+ no shutdown
+exit
+
+interface Gi0/2
+ description Link to SW-DIST2
+ no switchport
+ ip address 10.10.2.2 255.255.255.252
+ no shutdown
+exit
+
+interface Gi0/3
+ description Link to R-EDGE
+ no switchport
+ ip address 10.10.3.1 255.255.255.252
+ no shutdown
+exit
+
+router ospf 1
+ router-id 3.3.3.3
+ network 10.10.1.0 0.0.0.3 area 0
+ network 10.10.2.0 0.0.0.3 area 0
+ network 10.10.3.0 0.0.0.3 area 0
+exit
+
+end
+write memory
