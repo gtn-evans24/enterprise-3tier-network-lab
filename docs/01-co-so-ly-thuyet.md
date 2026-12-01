@@ -3,8 +3,8 @@
 ## 1. Kiến trúc mạng & Phân lớp (3-Tier + Edge/WAN)
 Mô hình phân lớp **3-Tier (Access – Distribution – Core)** kết hợp **Edge/WAN** chia hệ thống mạng thành các tầng chức năng độc lập nhằm tối ưu khả năng mở rộng, cô lập sự cố và đảm bảo tính sẵn sàng cao:
 
-* **Access Layer:** Tầng biên kết nối trực tiếp các thiết bị đầu cuối (PC, máy trạm, máy chủ) vào mạng. Đảm nhận phân tách miền quảng bá (broadcast domain) theo VLAN, thực thi chính sách truy cập cổng và kết nối lên tầng Distribution.
-* **Distribution Layer:** Tầng trung gian tổng hợp lưu lượng từ các Access Switch, thực hiện định tuyến liên VLAN (Inter-VLAN Routing), đóng vai trò Default Gateway nội bộ, chuyển tiếp DHCP Relay và kết nối lên tầng Core.
+* **Access Layer:** Tầng biên kết nối trực tiếp các thiết bị đầu cuối (PC, máy trạm, máy chủ) vào mạng. Đảm nhận phân tách miền quảng bá (broadcast domain) theo VLAN, thực thi chính sách bảo mật cổng truy cập và kết nối lên tầng Distribution.
+* **Distribution Layer:** Tầng trung gian tổng hợp lưu lượng từ các Access Switch, thực hiện định tuyến liên VLAN (Inter-VLAN Routing), đóng vai trò Default Gateway nội bộ, chuyển tiếp DHCP Relay, áp đặt chính sách lọc lưu lượng (ACL) và kết nối lên tầng Core.
 * **Core Layer:** Tầng xương sống (backbone) chịu trách nhiệm chuyển mạch/định tuyến tốc độ cao và độ trễ thấp giữa các khối Distribution và đẩy lưu lượng lên tầng biên. Tránh cấu hình chính sách lọc nặng để không làm giảm thông lượng.
 * **Edge & WAN / Internet:** Tầng biên kết nối mạng nội bộ với nhà cung cấp dịch vụ (ISP) và Internet. Đảm nhận định tuyến ra mạng ngoài, dịch địa chỉ mạng (NAT/PAT), chuyển tiếp cổng dịch vụ từ xa và kết nối tới các tài nguyên/dịch vụ ngoài mạng nội bộ.
 
@@ -51,7 +51,31 @@ Mô hình phân lớp **3-Tier (Access – Distribution – Core)** kết hợp 
 
 ---
 
-## 5. Mô hình Domain (Active Directory) trong LAN
+## 5. Bảo mật Layer 2 & Kiểm soát truy cập (DHCP Snooping, DAI & Extended ACL)
+
+### DHCP Snooping (Chống giả mạo máy chủ DHCP)
+* **Nguy cơ tấn công:** Kẻ tấn công cắm một Rogue DHCP Server vào cổng người dùng để cấp IP sai, giả mạo Default Gateway hoặc DNS Server nhằm nghe lén/chuyển hướng lưu lượng.
+* **Cơ chế hoạt động:**
+  * Phân loại các cổng trên Switch thành **Trusted** (các cổng uplink Trunk nối lên Distribution và cổng nối tới DHCP Server hợp lệ) và **Untrusted** (tất cả cổng Access nối tới người dùng đầu cuối).
+  * Switch chặn các bản tin phản hồi từ server (`DHCPOFFER`, `DHCPACK`, `DHCPNAK`) đi vào từ cổng **Untrusted**.
+  * Đồng thời, DHCP Snooping ghi nhận các thông tin hợp lệ gồm **MAC Address, IP Address, Lease Time, VLAN, Interface** vào **DHCP Snooping Binding Table** làm cơ sở dữ liệu tin cậy cho các tính năng bảo mật kế tiếp.
+
+### Dynamic ARP Inspection – DAI (Chống tấn công giả mạo ARP)
+* **Nguy cơ tấn công (ARP Spoofing / Poisoning):** Giao thức ARP không có cơ chế xác thực, cho phép thiết bị độc hại gửi gói ARP Reply giả mạo để chiếm quyền nhận lưu lượng của Default Gateway hoặc máy trạm khác (tấn công Man-in-the-Middle).
+* **Cơ chế hoạt động:**
+  * DAI chặn và kiểm tra mọi gói tin **ARP Request / ARP Reply** nhận được trên các cổng **Untrusted**.
+  * Switch đối chiếu cặp địa chỉ **Source MAC – Source IP** bên trong gói tin ARP với bảng **DHCP Snooping Binding Table** (hoặc ARP ACL đối với thiết bị đặt IP tĩnh). Nếu không trùng khớp, gói tin ARP bị hủy bỏ ngay lập tức và có thể giới hạn tốc độ gói ARP (`ip arp inspection limit rate`) để chống ngập lụt.
+
+### Extended Access Control List (ACL) phân quyền truy cập nội bộ
+* **Mục đích:** Mặc định khi bật định tuyến liên VLAN (Inter-VLAN Routing), mọi VLAN đều có thể giao tiếp với nhau. Trong môi trường doanh nghiệp, cần giới hạn quyền truy cập theo nguyên tắc đặc quyền tối thiểu (Least Privilege) để bảo vệ vùng máy chủ trung tâm (`VLAN 99`).
+* **Chính sách áp dụng cho `HR` (`VLAN 20`) và `SALE` (`VLAN 40`):**
+  * Ngăn chặn lưu lượng từ `192.168.20.0/24` (**HR**) và `192.168.40.0/24` (**SALE**) truy cập trực tiếp vào dải mạng máy chủ `192.168.99.0/24` (**SERVERS**).
+  * Áp dụng Extended ACL theo chiều **inbound (`in`)** trên các giao diện `SVI Vlan 20` và `SVI Vlan 40` tại tầng Distribution (`SW-DIST1`, `SW-DIST2`) để lọc gói tin ngay tại cửa ngõ trước khi định tuyến sang VLAN khác.
+  * **Lưu ý kỹ thuật với DHCP Relay:** Gói tin `DHCP Discover` có IP nguồn `0.0.0.0` và IP đích broadcast `255.255.255.255` được xử lý bởi `ip helper-address` trước khi chuyển thành unicast tới DHCP Server (`192.168.99.11` / `.12`), do đó việc chặn nguồn `192.168.20.0/24` và `192.168.40.0/24` tới `192.168.99.0/24` không làm ảnh hưởng đến quá trình xin cấp IP động của máy trạm HR và SALE.
+
+---
+
+## 6. Mô hình Domain (Active Directory) trong LAN
 * **Active Directory Domain Services (AD DS):** Dịch vụ quản lý danh tính và tài nguyên tập trung trong mạng nội bộ theo mô hình **Domain** (ví dụ `corp.local`), do **Domain Controller (DC)** đảm nhiệm.
 * **Thành phần & chức năng chính:**
   * Quản lý tập trung **User, Group, Computer** và phân cấp theo **OU (Organizational Units)**.
@@ -61,7 +85,7 @@ Mô hình phân lớp **3-Tier (Access – Distribution – Core)** kết hợp 
 
 ---
 
-## 6. Remote Access VPN qua Internet với SSTP
+## 7. Remote Access VPN qua Internet với SSTP
 * **VPN (Virtual Private Network):** Tạo đường hầm truyền dữ liệu an toàn đi qua hạ tầng mạng công cộng (Internet), giúp người dùng từ xa truy cập tài nguyên mạng nội bộ như đang làm việc tại văn phòng.
 * **SSTP (Secure Socket Tunneling Protocol):** Giao thức VPN từ xa của Microsoft đóng gói lưu lượng **PPP (Point-to-Point Protocol)** bên trong kênh **TLS/SSL trên cổng TCP 443**.
 * **Đặc điểm & cơ chế hoạt động:**
@@ -71,7 +95,7 @@ Mô hình phân lớp **3-Tier (Access – Distribution – Core)** kết hợp 
 
 ---
 
-## 7. Dịch địa chỉ NAT Overload (PAT) & Dịch vụ mạng
+## 8. Dịch địa chỉ NAT Overload (PAT) & Dịch vụ mạng
 * **NAT (Network Address Translation):** Dịch địa chỉ IP (thường giữa địa chỉ riêng RFC 1918 trong LAN và địa chỉ công cộng/WAN bên ngoài) để các thiết bị mạng nội bộ giao tiếp ra mạng ngoài.
 * **NAT Overload / PAT (Port Address Translation):** Cho phép nhiều máy trạm/máy chủ trong LAN dùng chung **một địa chỉ IP WAN** bằng cách phân biệt các phiên kết nối thông qua **số cổng nguồn (Source Port)** trong bảng dịch NAT.
 * **Dịch vụ kiểm thử (Internal Server, DNS Server, Web Server):** Phục vụ kiểm chứng khả năng truy cập tài nguyên nội bộ, phân giải tên miền và truy cập dịch vụ web qua mạng/Internet.

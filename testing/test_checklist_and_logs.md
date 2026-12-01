@@ -1,52 +1,65 @@
-# DANH SÁCH KIỂM THỬ & NHẬT KÝ ĐỐI CHIẾU (TEST CHECKLIST & LOGS)
+# KỊCH BẢN KIỂM THỬ & LOG XÁC MINH HỆ THỐNG
 
-## 1. Danh sách hạng mục kiểm thử
+## 1. Kiểm thử hạ tầng Chuyển mạch & Định tuyến (VLAN, STP, OSPF)
 
-| STT | Hạng mục kiểm thử | Thiết bị / Nguồn test | Đích / Lệnh kiểm tra | Kỳ vọng kết quả | Trạng thái |
+| STT | Hạng mục kiểm thử | Thiết bị thực hiện | Lệnh / Thao tác kiểm tra | Kết quả mong đợi | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **01** | Trạng thái cổng & Trunk | `SW-ACC-*`, `SW-DIST1/2` | `show interfaces trunk` | Các cổng trunk lên `trunking`, cho phép VLAN `10,20,30,40,99` | `[ ]` |
-| **02** | Trạng thái STP & Root Bridge | `SW-DIST1`, `SW-DIST2`, `SW-ACC-*` | `show spanning-tree vlan 10` | `SW-DIST1` là Root cho VLAN cấu hình; không có L2 loop, cổng dự phòng `BLK/ALT` | `[ ]` |
-| **03** | Quan hệ láng giềng OSPF | `SW-DIST1/2`, `SW-CORE`, `R-EDGE` | `show ip ospf neighbor` | Trạng thái `FULL` giữa các láng giềng Area 0 | `[ ]` |
-| **04** | Bảng định tuyến & Default Route | `SW-DIST1`, `SW-CORE`, `R-EDGE` | `show ip route` | Học đủ các mạng `/24`, `/30`, tuyến về `172.16.50.0/24` và `0.0.0.0/0` | `[ ]` |
-| **05** | Cấp IP tự động qua DHCP Relay | `PC-TECH`, `PC-HR`, `PC-FIN`, `PC-SALE` | `ipconfig /all` (hoặc tab IP DHCP) | Nhận đúng IP theo VLAN, Gateway `.1`, DNS `192.168.99.20` | `[ ]` |
-| **06** | Dự phòng DHCP Standby | `DHCP-SRV-1` (tắt dịch vụ) $\rightarrow$ `PC-TECH` | Renew DHCP trên `PC-TECH` | Vẫn nhận IP hợp lệ từ `DHCP-SRV-2` (`192.168.99.12`) | `[ ]` |
-| **07** | Liên VLAN & Vùng Server (VLAN 99) | `PC-TECH` | `ping 192.168.99.20`, `ping 192.168.99.25` | Thông mạch liên VLAN tới `AD-DC` và `VPN-SSTP` | `[ ]` |
-| **08** | PAT ra Internet (DNS / Web) | `PC-TECH` | `ping 8.8.8.10`, `show ip nat translations` | Đi ra ngoài qua `203.0.113.2`, bảng NAT hiển thị bản dịch `inside -> outside` | `[ ]` |
-| **09** | Port Forwarding TCP 443 (SSTP) | `REMOTE-CLIENT` (`8.8.8.100`) | Kết nối tới `203.0.113.2:443` & `show ip nat translations` | Gói tin TCP 443 được chuyển tiếp tới `192.168.99.25:443` | `[ ]` |
-| **10** | Dự phòng đường link / thiết bị | Ngắt 1 link lên `SW-DIST1` hoặc `SW-CORE` | `ping` liên tục từ PC ra Gateway/Server | Có rớt 1–2 gói lúc hội tụ rồi khôi phục kết nối | `[ ]` |
+| 1.1 | Trạng thái VLAN & Trunk 802.1Q | `SW-ACC-*`, `SW-DIST1/2` | `show vlan brief`<br>`show interfaces trunk` | Đủ 5 VLAN (`10, 20, 30, 40, 99`); các cổng uplink `Gi0/1–2` ở trạng thái `trunking`. | `[ ]` |
+| 1.2 | Cây khung STP & Root Bridge | `SW-DIST1`, `SW-ACC-*` | `show spanning-tree` | `SW-DIST1` giữ vai trò Root Bridge (`priority 4096`); không xảy ra broadcast storm. | `[ ]` |
+| 1.3 | Quan hệ láng giềng OSPF | `SW-DIST1/2`, `SW-CORE`, `R-EDGE` | `show ip ospf neighbor` | Trạng thái `FULL/DR` hoặc `FULL/BDR` trên toàn bộ liên kết P2P. | `[ ]` |
+| 1.4 | Bảng định tuyến & Default Route | `SW-DIST1/2`, `SW-CORE` | `show ip route` | Học đủ route các VLAN, route VPN `172.16.50.0/24` và tuyến mặc định `O*E2 0.0.0.0/0`. | `[ ]` |
 
 ---
 
-## 2. Mẫu ghi log kiểm thử thực tế (Điền kết quả khi chạy lab)
+## 2. Kiểm thử DHCP Relay & Cấp phát IP động (Active / Standby)
 
-### Kiểm thử OSPF Neighbor (`SW-CORE`)
-```text
-SW-CORE#show ip ospf neighbor
-
-Neighbor ID     Pri   State           Dead Time   Address         Interface
-1.1.1.1           1   FULL/DR         00:00:34    10.10.1.1       GigabitEthernet0/1
-2.2.2.2           1   FULL/DR         00:00:36    10.10.2.1       GigabitEthernet0/2
-4.4.4.4           1   FULL/DR         00:00:32    10.10.3.2       GigabitEthernet0/3
-```
-
-### Kiểm thử NAT / PAT Translations (`R-EDGE`)
-```text
-R-EDGE#show ip nat translations
-Pro Inside global      Inside local       Outside local      Outside global
-icmp 203.0.113.2:12   192.168.10.50:12   8.8.8.10:12        8.8.8.10:12
-tcp 203.0.113.2:443   192.168.99.25:443  ---                ---
-```
+| STT | Hạng mục kiểm thử | Thiết bị thực hiện | Lệnh / Thao tác kiểm tra | Kết quả mong đợi | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 2.1 | Cấp phát IP động từ DHCP Active | `PC-TECH`, `PC-HR`, `PC-FIN`, `PC-SALE` | Chuyển cấu hình IP sang `DHCP` hoặc `ipconfig /renew` | Nhận đúng IP thuộc dải `.50–.149` của từng VLAN, đúng Gateway và DNS `192.168.99.20`. | `[ ]` |
+| 2.2 | Chuyển đổi dự phòng DHCP Standby | Tắt dịch vụ DHCP trên `DHCP-SRV-1`, bật trên `DHCP-SRV-2` | `ipconfig /release` $\rightarrow$ `ipconfig /renew` trên PC | Client nhận được IP từ pool dự phòng `.150–.249` thông qua `ip helper-address`. | `[ ]` |
 
 ---
 
-## 3. Nhật ký lỗi thường gặp & cách xử lý (Troubleshooting Notes)
+## 3. Kiểm thử Bảo mật Layer 2 (DHCP Snooping & DAI)
 
-1. **PC không nhận được IP DHCP qua VLAN:**
-   * *Nguyên nhân phổ biến:* Thiếu `ip helper-address` trên SVI của VLAN, quên `no shutdown` trên SVI, hoặc Trunk chưa cho phép `VLAN 99` đi qua.
-   * *Cách khắc phục:* Kiểm tra `show ip interface brief` (SVI phải `up/up`), `show interfaces trunk` (có VLAN `10,20,30,40,99`), và kiểm tra cấu hình `ip helper-address` trỏ đúng IP DHCP Server.
-2. **OSPF không lên trạng thái FULL:**
-   * *Nguyên nhân phổ biến:* Sai wildcard mask trong câu lệnh `network`, lệch subnet `/30` hai đầu liên kết, hoặc cổng L3 quên `no switchport`.
-   * *Cách khắc phục:* Đối chiếu `show ip ospf interface brief` và `show ip interface brief` trên cả hai đầu kết nối.
-3. **Ping ra Internet (`8.8.8.10`) thất bại dù OSPF đã chạy:**
-   * *Nguyên nhân phổ biến:* Thiếu `ip nat inside` / `ip nat outside`, quên `default-information originate` trên `R-EDGE`, hoặc dải IP nguồn chưa nằm trong ACL PAT.
-   * *Cách khắc phục:* Kiểm tra `show ip route` trên `R-EDGE` có `S* 0.0.0.0/0`, kiểm tra `show access-lists ACL-NAT-LAN` và `show ip nat statistics`.
+| STT | Hạng mục kiểm thử | Thiết bị thực hiện | Lệnh / Thao tác kiểm tra | Kết quả mong đợi | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 3.1 | Trạng thái DHCP Snooping & Trust port | `SW-ACC-*` | `show ip dhcp snooping` | DHCP Snooping bật trên VLAN người dùng; `Gi0/1–2` là `Trusted`, các cổng `Fa` là `Untrusted`. | `[ ]` |
+| 3.2 | Bảng DHCP Snooping Binding | `SW-ACC-TECH`, `SW-ACC-HR` | `show ip dhcp snooping binding` | Ghi nhận đúng cặp `MAC - IP - VLAN - Interface` của các PC sau khi xin IP động. | `[ ]` |
+| 3.3 | Chặn giả mạo DHCP (Rogue DHCP) | Cắm thử một Server/Router cấp DHCP trái phép vào cổng `Fa0/10` | Kiểm tra PC xin IP và log trên Switch | Gói `DHCPOFFER` từ cổng `Untrusted` bị chặn hoàn toàn, client không nhận IP giả. | `[ ]` |
+| 3.4 | Dynamic ARP Inspection (DAI) | `SW-ACC-*` | `show ip arp inspection` | DAI kích hoạt trên các VLAN truy cập; gói ARP hợp lệ trong bảng binding đi qua bình thường, gói ARP giả mạo IP/MAC bị drop. | `[ ]` |
+
+---
+
+## 4. Kiểm thử Extended ACL (Chặn HR & SALE truy cập SERVERS)
+
+| STT | Hạng mục kiểm thử | Thiết bị thực hiện | Lệnh / Thao tác kiểm tra | Kết quả mong đợi | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 4.1 | `TECH` & `FIN` truy cập `SERVERS` | `PC-TECH` (`192.168.10.x`), `PC-FIN` (`192.168.30.x`) | `ping 192.168.99.10` (`INTERNAL-SRV`) | **Thành công** (Reply bình thường). | `[ ]` |
+| 4.2 | Chặn `HR` truy cập `SERVERS` | `PC-HR` (`192.168.20.x`) | `ping 192.168.99.10` | **Bị chặn** (`Destination host unreachable`). | `[ ]` |
+| 4.3 | Chặn `SALE` truy cập `SERVERS` | `PC-SALE` (`192.168.40.x`) | `ping 192.168.99.10` | **Bị chặn** (`Destination host unreachable`). | `[ ]` |
+| 4.4 | `HR` & `SALE` vẫn giao tiếp VLAN khác & ra Internet | `PC-HR`, `PC-SALE` | `ping 192.168.10.x` và `ping 8.8.8.10` | **Thành công** (ACL chỉ chặn đích `192.168.99.0/24`). | `[ ]` |
+| 4.5 | Bộ đếm khớp luật ACL trên SVI | `SW-DIST1`, `SW-DIST2` | `show access-lists` | Số gói `matches` tăng lên ở dòng `deny ip 192.168.20.0 ...` và `deny ip 192.168.40.0 ...`. | `[ ]` |
+
+---
+
+## 5. Kiểm thử NAT Overload (PAT), Internet & Luồng SSTP VPN
+
+| STT | Hạng mục kiểm thử | Thiết bị thực hiện | Lệnh / Thao tác kiểm tra | Kết quả mong đợi | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 5.1 | Truy cập dịch vụ ngoài Internet (PAT) | `PC-TECH`, `PC-SALE` | `ping 8.8.8.10` và truy cập Web Browser tới `8.8.8.10` | Truy cập trang web thành công. | `[ ]` |
+| 5.2 | Bảng dịch địa chỉ NAT / Port Forward | `R-EDGE` | `show ip nat translations` | Hiển thị các phiên PAT ra `203.0.113.2` và dòng static TCP `203.0.113.2:443` $\leftrightarrow$ `192.168.99.25:443`. | `[ ]` |
+| 5.3 | Thông mạch từ ngoài Internet tới WAN IP | `REMOTE-CLIENT` (`8.8.8.100`) | `ping 203.0.113.2` | **Thành công** (sẵn sàng cho đường hầm SSTP TCP 443). | `[ ]` |
+
+---
+
+## 6. Nhật ký kiểm thử (Logs)
+
+*(Dán kết quả output thực tế từ Packet Tracer sau khi chạy kiểm thử vào bên dưới)*
+
+```text
+! Ví dụ output show access-lists trên SW-DIST1:
+! Extended IP access list ACL-BLOCK-HR-SERVERS
+!     10 deny ip 192.168.20.0 0.0.0.255 192.168.99.0 0.0.0.255 (4 matches)
+!     20 permit ip any any (12 matches)
+```
