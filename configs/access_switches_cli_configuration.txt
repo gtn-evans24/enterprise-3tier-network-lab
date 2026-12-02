@@ -1,11 +1,11 @@
 ! ==============================================================================
 ! CẤU HÌNH ACCESS SWITCHES (L2 - 2960-24TT)
 ! Bao gồm: SW-ACC-TECH, SW-ACC-HR, SW-ACC-FIN, SW-ACC-SALE, SW-ACC-SRV
-! Tính năng: VLAN, Access/Trunk, Rapid-PVST+, PortFast/BPDU Guard,
-!            DHCP Snooping & Dynamic ARP Inspection (DAI)
+! Tính năng: VLAN (10, 20, 30, 40, 50-WIFI, 99), Access/Trunk, Rapid-PVST+,
+!            PortFast/BPDU Guard, DHCP Snooping & Dynamic ARP Inspection (DAI)
 ! ==============================================================================
 
-! --- 1. SW-ACC-TECH (VLAN 10) ---
+! --- 1. SW-ACC-TECH (VLAN 10 + VLAN 50 WIFI trên cổng Fa0/24) ---
 enable
 configure terminal
 hostname SW-ACC-TECH
@@ -19,31 +19,44 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Bật DHCP Snooping & Dynamic ARP Inspection (DAI) cho VLAN 10
+! Bật DHCP Snooping & Dynamic ARP Inspection (DAI) cho VLAN 10 và VLAN 50 (WIFI)
 ip dhcp snooping
-ip dhcp snooping vlan 10
+ip dhcp snooping vlan 10,50
 no ip dhcp snooping information option
-ip arp inspection vlan 10
+ip arp inspection vlan 10,50
 
-interface range Fa0/1 - Fa0/24
+! Cổng Fa0/1 - Fa0/23 cho máy trạm phòng TECH (VLAN 10)
+interface range Fa0/1 - Fa0/23
  switchport mode access
  switchport access vlan 10
  spanning-tree portfast
  spanning-tree bpduguard enable
- ! Giới hạn tốc độ gói ARP trên cổng người dùng (Untrusted)
  ip arp inspection limit rate 15
  no shutdown
 exit
 
+! Cổng Fa0/24 đấu nối Access Point văn phòng (AP-OFFICE) thuộc VLAN 50 (WIFI)
+interface Fa0/24
+ description Uplink to AP-OFFICE (VLAN 50 WIFI)
+ switchport mode access
+ switchport access vlan 50
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ ip arp inspection limit rate 30
+ no shutdown
+exit
+
+! Các cổng Uplink nối lên Distribution Switch (mang cả VLAN 50)
 interface range Gi0/1 - Gi0/2
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
- ! Tin cậy các cổng Uplink nối lên Distribution Switch
+ switchport trunk allowed vlan 10,20,30,40,50,99
  ip dhcp snooping trust
  ip arp inspection trust
  no shutdown
@@ -73,11 +86,12 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Bật DHCP Snooping & Dynamic ARP Inspection (DAI) cho VLAN 20
 ip dhcp snooping
 ip dhcp snooping vlan 20
 no ip dhcp snooping information option
@@ -95,7 +109,7 @@ exit
 interface range Gi0/1 - Gi0/2
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
+ switchport trunk allowed vlan 10,20,30,40,50,99
  ip dhcp snooping trust
  ip arp inspection trust
  no shutdown
@@ -125,11 +139,12 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Bật DHCP Snooping & Dynamic ARP Inspection (DAI) cho VLAN 30
 ip dhcp snooping
 ip dhcp snooping vlan 30
 no ip dhcp snooping information option
@@ -147,7 +162,7 @@ exit
 interface range Gi0/1 - Gi0/2
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
+ switchport trunk allowed vlan 10,20,30,40,50,99
  ip dhcp snooping trust
  ip arp inspection trust
  no shutdown
@@ -177,11 +192,12 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Bật DHCP Snooping & Dynamic ARP Inspection (DAI) cho VLAN 40
 ip dhcp snooping
 ip dhcp snooping vlan 40
 no ip dhcp snooping information option
@@ -199,7 +215,7 @@ exit
 interface range Gi0/1 - Gi0/2
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
+ switchport trunk allowed vlan 10,20,30,40,50,99
  ip dhcp snooping trust
  ip arp inspection trust
  no shutdown
@@ -229,11 +245,12 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Bật DHCP Snooping trên VLAN 99 để tin cậy cổng nối tới DHCP-SRV-1 (Fa0/2) và DHCP-SRV-2 (Fa0/3)
 ip dhcp snooping
 ip dhcp snooping vlan 99
 no ip dhcp snooping information option
@@ -246,7 +263,7 @@ interface range Fa0/1 - Fa0/24
  no shutdown
 exit
 
-! Cổng Fa0/2 (DHCP-SRV-1) và Fa0/3 (DHCP-SRV-2) được phép gửi gói DHCPOFFER/ACK
+! Cổng Fa0/2 (DHCP-SRV-1) và Fa0/3 (DHCP-SRV-2) được phép cấp IP cho cả VLAN 50
 interface range Fa0/2 - Fa0/3
  ip dhcp snooping trust
 exit
@@ -254,7 +271,7 @@ exit
 interface range Gi0/1 - Gi0/2
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
+ switchport trunk allowed vlan 10,20,30,40,50,99
  ip dhcp snooping trust
  no shutdown
 exit
