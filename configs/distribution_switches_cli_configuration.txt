@@ -1,8 +1,9 @@
 ! ==============================================================================
-! CẤU HÌNH DISTRIBUTION SWITCHES (L3 - 3560-24PS)
+! CẤU HÌNH DISTRIBUTION SWITCHES (L3 - Catalyst 3650)
 ! Bao gồm: SW-DIST1 và SW-DIST2
-! Tính năng: VLAN, Trunk, STP Root, SVI, DHCP Relay, Extended ACL (chặn HR & SALE
-!            truy cập SERVERS), OSPF Area 0, Route VPN Pool
+! Cổng nối Access Switch: GigabitEthernet1/0/1 - GigabitEthernet1/0/5
+! Tính năng: VLAN (10,20,30,40,50-WIFI,99), Trunk, STP Root, SVI, DHCP Relay,
+!            Extended ACL (HR, SALE, WIFI), OSPF Area 0, Route VPN Pool
 ! ==============================================================================
 
 ! --- 1. SW-DIST1 ---
@@ -11,7 +12,7 @@ configure terminal
 hostname SW-DIST1
 ip routing
 spanning-tree mode rapid-pvst
-spanning-tree vlan 10,20,30,40,99 priority 4096
+spanning-tree vlan 10,20,30,40,50,99 priority 4096
 
 vlan 10
  name TECH
@@ -21,25 +22,41 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Extended ACL chặn HR (VLAN 20) và SALE (VLAN 40) truy cập vùng SERVERS (VLAN 99)
+! Extended ACL 1: Chặn HR (VLAN 20) truy cập vùng SERVERS (VLAN 99)
 ip access-list extended ACL-BLOCK-HR-SERVERS
  deny ip 192.168.20.0 0.0.0.255 192.168.99.0 0.0.0.255
  permit ip any any
 exit
 
+! Extended ACL 2: Chặn SALE (VLAN 40) truy cập vùng SERVERS (VLAN 99)
 ip access-list extended ACL-BLOCK-SALE-SERVERS
  deny ip 192.168.40.0 0.0.0.255 192.168.99.0 0.0.0.255
  permit ip any any
 exit
 
-interface range Gi0/10 - Gi0/14
+! Extended ACL 3: Kiểm soát VLAN 50 (WIFI)
+! - Cho phép truy vấn DNS nội bộ (UDP/TCP 53 tới AD-DNS-SRV 192.168.99.20)
+! - Chặn toàn bộ lưu lượng còn lại từ WIFI vào các VLAN nội bộ (192.168.0.0/16) và VPN (172.16.50.0/24)
+! - Cho phép WIFI ra Internet
+ip access-list extended ACL-WIFI-POLICY
+ permit udp 192.168.50.0 0.0.0.255 host 192.168.99.20 eq 53
+ permit tcp 192.168.50.0 0.0.0.255 host 192.168.99.20 eq 53
+ deny ip 192.168.50.0 0.0.0.255 192.168.0.0 0.255.255.255
+ deny ip 192.168.50.0 0.0.0.255 172.16.50.0 0.0.0.255
+ permit ip any any
+exit
+
+! Các cổng Trunk nối xuống 5 Access Switch (Gi1/0/1 - Gi1/0/5)
+interface range GigabitEthernet1/0/1 - 5
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
+ switchport trunk allowed vlan 10,20,30,40,50,99
  no shutdown
 exit
 
@@ -73,18 +90,27 @@ interface Vlan40
  no shutdown
 exit
 
+interface Vlan50
+ description Default Gateway for Office Wi-Fi (VLAN 50)
+ ip address 192.168.50.1 255.255.255.0
+ ip helper-address 192.168.99.11
+ ip helper-address 192.168.99.12
+ ip access-group ACL-WIFI-POLICY in
+ no shutdown
+exit
+
 interface Vlan99
  ip address 192.168.99.1 255.255.255.0
  no shutdown
 exit
 
-interface Gi0/1
+! Cổng L3 uplink lên SW-CORE (kiểm tra tên cổng thực tế trên 3650 trước khi dán)
+interface GigabitEthernet1/0/24
  no switchport
  ip address 10.10.1.1 255.255.255.252
  no shutdown
 exit
 
-! Đường về cho dải IP cấp phát của SSTP VPN Client
 ip route 172.16.50.0 255.255.255.0 192.168.99.25
 
 router ospf 1
@@ -93,6 +119,7 @@ router ospf 1
  network 192.168.20.0 0.0.0.255 area 0
  network 192.168.30.0 0.0.0.255 area 0
  network 192.168.40.0 0.0.0.255 area 0
+ network 192.168.50.0 0.0.0.255 area 0
  network 192.168.99.0 0.0.0.255 area 0
  network 10.10.1.0 0.0.0.3 area 0
  redistribute static subnets
@@ -109,7 +136,7 @@ configure terminal
 hostname SW-DIST2
 ip routing
 spanning-tree mode rapid-pvst
-spanning-tree vlan 10,20,30,40,99 priority 8192
+spanning-tree vlan 10,20,30,40,50,99 priority 8192
 
 vlan 10
  name TECH
@@ -119,11 +146,12 @@ vlan 30
  name FIN
 vlan 40
  name SALE
+vlan 50
+ name WIFI
 vlan 99
  name SERVERS
 exit
 
-! Extended ACL chặn HR (VLAN 20) và SALE (VLAN 40) truy cập vùng SERVERS (VLAN 99)
 ip access-list extended ACL-BLOCK-HR-SERVERS
  deny ip 192.168.20.0 0.0.0.255 192.168.99.0 0.0.0.255
  permit ip any any
@@ -134,10 +162,19 @@ ip access-list extended ACL-BLOCK-SALE-SERVERS
  permit ip any any
 exit
 
-interface range Gi0/10 - Gi0/14
+ip access-list extended ACL-WIFI-POLICY
+ permit udp 192.168.50.0 0.0.0.255 host 192.168.99.20 eq 53
+ permit tcp 192.168.50.0 0.0.0.255 host 192.168.99.20 eq 53
+ deny ip 192.168.50.0 0.0.0.255 192.168.0.0 0.255.255.255
+ deny ip 192.168.50.0 0.0.0.255 172.16.50.0 0.0.0.255
+ permit ip any any
+exit
+
+! Các cổng Trunk nối xuống 5 Access Switch (Gi1/0/1 - Gi1/0/5)
+interface range GigabitEthernet1/0/1 - 5
  switchport trunk encapsulation dot1q
  switchport mode trunk
- switchport trunk allowed vlan 10,20,30,40,99
+ switchport trunk allowed vlan 10,20,30,40,50,99
  no shutdown
 exit
 
@@ -171,18 +208,27 @@ interface Vlan40
  no shutdown
 exit
 
+interface Vlan50
+ description Default Gateway for Office Wi-Fi (VLAN 50)
+ ip address 192.168.50.2 255.255.255.0
+ ip helper-address 192.168.99.11
+ ip helper-address 192.168.99.12
+ ip access-group ACL-WIFI-POLICY in
+ no shutdown
+exit
+
 interface Vlan99
  ip address 192.168.99.2 255.255.255.0
  no shutdown
 exit
 
-interface Gi0/1
+! Cổng L3 uplink lên SW-CORE (kiểm tra tên cổng thực tế trên 3650 trước khi dán)
+interface GigabitEthernet1/0/24
  no switchport
  ip address 10.10.2.1 255.255.255.252
  no shutdown
 exit
 
-! Đường về cho dải IP cấp phát của SSTP VPN Client
 ip route 172.16.50.0 255.255.255.0 192.168.99.25
 
 router ospf 1
@@ -191,6 +237,7 @@ router ospf 1
  network 192.168.20.0 0.0.0.255 area 0
  network 192.168.30.0 0.0.0.255 area 0
  network 192.168.40.0 0.0.0.255 area 0
+ network 192.168.50.0 0.0.0.255 area 0
  network 192.168.99.0 0.0.0.255 area 0
  network 10.10.2.0 0.0.0.3 area 0
  redistribute static subnets

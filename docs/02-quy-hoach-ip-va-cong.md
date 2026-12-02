@@ -17,8 +17,8 @@
 
 | Phân đoạn kết nối | Thiết bị A (Cổng) | IP Thiết bị A | Thiết bị B (Cổng) | IP Thiết bị B | Subnet |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Dist1 $\leftrightarrow$ Core** | `SW-DIST1` (`Gi0/1`) | `10.10.1.1` | `SW-CORE` (`Gi0/1`) | `10.10.1.2` | `10.10.1.0/30` |
-| **Dist2 $\leftrightarrow$ Core** | `SW-DIST2` (`Gi0/1`) | `10.10.2.1` | `SW-CORE` (`Gi0/2`) | `10.10.2.2` | `10.10.2.0/30` |
+| **Dist1 $\leftrightarrow$ Core** | `SW-DIST1` (`Gi1/0/24`) | `10.10.1.1` | `SW-CORE` (`Gi0/1`) | `10.10.1.2` | `10.10.1.0/30` |
+| **Dist2 $\leftrightarrow$ Core** | `SW-DIST2` (`Gi1/0/24`) | `10.10.2.1` | `SW-CORE` (`Gi0/2`) | `10.10.2.2` | `10.10.2.0/30` |
 | **Core $\leftrightarrow$ Edge** | `SW-CORE` (`Gi0/3`) | `10.10.3.1` | `R-EDGE` (`Gi0/0`) | `10.10.3.2` | `10.10.3.0/30` |
 | **Edge $\leftrightarrow$ ISP (WAN)** | `R-EDGE` (`Gi0/1`) | `203.0.113.2` | `R-ISP` (`Gi0/0`) | `203.0.113.1` | `203.0.113.0/30` |
 | **Mạng Internet mô phỏng** | `R-ISP` (`Gi0/1`) | `8.8.8.1` | `SW-INET` (Switch biên) | — | `8.8.8.0/24` |
@@ -46,9 +46,9 @@
 
 ---
 
-## 4. Bảng đấu nối cổng chi tiết trên tầng Access & Wi-Fi Văn phòng
+## 4. Bảng đấu nối cổng chi tiết trên tầng Access, Distribution (3650) & Wi-Fi Văn phòng
 
-### Đấu nối thiết bị đầu cuối & máy chủ
+### Đấu nối thiết bị đầu cuối, AP & máy chủ trên tầng Access
 | Switch Access | Cổng Switch | Thiết bị đấu nối | Chế độ cổng / VLAN | Bảo mật cổng |
 | :--- | :--- | :--- | :--- | :--- |
 | `SW-ACC-TECH` | `Fa0/1 – Fa0/23` | `PC-TECH-1`, `PC-TECH-2`... | Access / `VLAN 10` | PortFast, BPDU Guard, DHCP Snooping (Untrusted), DAI |
@@ -68,7 +68,11 @@
 | **AP-OFFICE** | `Port 0` | `SW-ACC-TECH` (`Fa0/24`) | Access / `VLAN 50` (Bridge L2) | Thuộc `VLAN 50` (`WIFI`), tách biệt khỏi các VLAN có dây |
 | **WLAN-LAPTOP-1** | `Wireless0` | `AP-OFFICE` (`Wireless0`) | DHCP (`192.168.50.50 – .149`) | **SSID:** `CORP-OFFICE-WIFI` \| **WPA2-PSK** \| **ACL:** Chỉ ra Internet & DNS (`192.168.99.20`), chặn truy cập nội bộ |
 
-### Đấu nối Uplink Trunk giữa Access và Distribution
-- **Tất cả 5 Access Switch:**
-  - `Gi0/1` $\rightarrow$ `SW-DIST1` (`Gi0/10 – Gi0/14`) — Trunk 802.1Q (`allowed vlan 10,20,30,40,50,99`), `ip dhcp snooping trust`, `ip arp inspection trust`.
-  - `Gi0/2` $\rightarrow$ `SW-DIST2` (`Gi0/10 – Gi0/14`) — Trunk 802.1Q (`allowed vlan 10,20,30,40,50,99`), `ip dhcp snooping trust`, `ip arp inspection trust`.
+### Đấu nối Uplink Trunk giữa 5 Access Switch và 2 Distribution Switch (3650)
+| Access Switch | Cổng Access Switch | Cổng trên `SW-DIST1` (3650) | Cổng trên `SW-DIST2` (3650) | Chế độ Trunk & Trust |
+| :--- | :--- | :--- | :--- | :--- |
+| `SW-ACC-TECH` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/1` | `GigabitEthernet1/0/1` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
+| `SW-ACC-HR` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/2` | `GigabitEthernet1/0/2` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
+| `SW-ACC-FIN` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/3` | `GigabitEthernet1/0/3` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
+| `SW-ACC-SALE` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/4` | `GigabitEthernet1/0/4` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
+| `SW-ACC-SRV` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/5` | `GigabitEthernet1/0/5` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |

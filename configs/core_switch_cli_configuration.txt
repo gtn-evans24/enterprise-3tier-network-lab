@@ -1,35 +1,39 @@
 ! ==============================================================================
-! CẤU HÌNH CORE SWITCH (L3 - 3560-24PS)
+! CẤU HÌNH CORE SWITCH (L3 - Catalyst 3650)
 ! Thiết bị: SW-CORE
+! Tính năng: Routed ports (no switchport), OSPF Area 0, Default Route từ Edge
 ! ==============================================================================
 
 enable
 configure terminal
 hostname SW-CORE
 ip routing
-spanning-tree mode rapid-pvst
 
-interface Gi0/1
- description Link to SW-DIST1
+! Liên kết L3 Point-to-Point tới SW-DIST1 (10.10.1.0/30)
+interface GigabitEthernet1/0/1
+ description L3 P2P to SW-DIST1
  no switchport
  ip address 10.10.1.2 255.255.255.252
  no shutdown
 exit
 
-interface Gi0/2
- description Link to SW-DIST2
+! Liên kết L3 Point-to-Point tới SW-DIST2 (10.10.2.0/30)
+interface GigabitEthernet1/0/2
+ description L3 P2P to SW-DIST2
  no switchport
  ip address 10.10.2.2 255.255.255.252
  no shutdown
 exit
 
-interface Gi0/3
- description Link to R-EDGE
+! Liên kết L3 Point-to-Point tới R-EDGE (10.10.3.0/30)
+interface GigabitEthernet1/0/3
+ description L3 P2P to R-EDGE (Gi0/0)
  no switchport
  ip address 10.10.3.1 255.255.255.252
  no shutdown
 exit
 
+! Định tuyến động OSPF Area 0 kết nối Dist1, Dist2 và Edge
 router ospf 1
  router-id 3.3.3.3
  network 10.10.1.0 0.0.0.3 area 0
