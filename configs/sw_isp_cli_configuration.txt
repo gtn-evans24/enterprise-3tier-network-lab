@@ -1,0 +1,31 @@
+! ==============================================================================
+! CẤU HÌNH SWITCH BIÊN MẠNG NGOÀI (L2 - 2960-24TT)
+! Thiết bị: SW-ISP
+! Chức năng: Chuyển mạch lớp 2 cho dải mạng ngoài 8.8.8.0/24 (R-ISP, DNS, WEB,
+!            REMOTE-CLIENT)
+! ==============================================================================
+
+enable
+configure terminal
+hostname SW-ISP
+spanning-tree mode rapid-pvst
+
+! Cổng uplink nối lên R-ISP (Gi0/1)
+interface GigabitEthernet0/1
+ description Uplink to R-ISP (Gi0/1)
+ switchport mode access
+ spanning-tree portfast
+ no shutdown
+exit
+
+! Các cổng nối tới DNS-SERVER (8.8.8.8), WEB-SERVER (8.8.8.10), REMOTE-CLIENT (8.8.8.100)
+interface range FastEthernet0/1 - 3
+ description External Lab Hosts (8.8.8.0/24)
+ switchport mode access
+ spanning-tree portfast
+ spanning-tree bpduguard enable
+ no shutdown
+exit
+
+end
+write memory

@@ -17,11 +17,11 @@
 
 | Phân đoạn kết nối | Thiết bị A (Cổng) | IP Thiết bị A | Thiết bị B (Cổng) | IP Thiết bị B | Subnet |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Dist1 $\leftrightarrow$ Core** | `SW-DIST1` (`Gi1/0/24`) | `10.10.1.1` | `SW-CORE` (`Gi0/1`) | `10.10.1.2` | `10.10.1.0/30` |
-| **Dist2 $\leftrightarrow$ Core** | `SW-DIST2` (`Gi1/0/24`) | `10.10.2.1` | `SW-CORE` (`Gi0/2`) | `10.10.2.2` | `10.10.2.0/30` |
-| **Core $\leftrightarrow$ Edge** | `SW-CORE` (`Gi0/3`) | `10.10.3.1` | `R-EDGE` (`Gi0/0`) | `10.10.3.2` | `10.10.3.0/30` |
+| **Dist1 $\leftrightarrow$ Core** | `SW-DIST1` (`Gi1/0/24`) | `10.10.1.1` | `SW-CORE` (`Gi1/0/1`) | `10.10.1.2` | `10.10.1.0/30` |
+| **Dist2 $\leftrightarrow$ Core** | `SW-DIST2` (`Gi1/0/24`) | `10.10.2.1` | `SW-CORE` (`Gi1/0/2`) | `10.10.2.2` | `10.10.2.0/30` |
+| **Core $\leftrightarrow$ Edge** | `SW-CORE` (`Gi1/0/3`) | `10.10.3.1` | `R-EDGE` (`Gi0/0`) | `10.10.3.2` | `10.10.3.0/30` |
 | **Edge $\leftrightarrow$ ISP (WAN)** | `R-EDGE` (`Gi0/1`) | `203.0.113.2` | `R-ISP` (`Gi0/0`) | `203.0.113.1` | `203.0.113.0/30` |
-| **Mạng Internet mô phỏng** | `R-ISP` (`Gi0/1`) | `8.8.8.1` | `SW-INET` (Switch biên) | — | `8.8.8.0/24` |
+| **Mạng Internet mô phỏng (`SW-ISP`)** | `R-ISP` (`Gi0/1`) | `8.8.8.1` | `SW-ISP` (`Gi0/1`) | — | `8.8.8.0/24` |
 | **Dải IP cấp cho SSTP VPN** | `VPN-SSTP` (`192.168.99.25`) | `172.16.50.1` | `REMOTE-CLIENT` (Tunnel) | `172.16.50.10 – .50` | `172.16.50.0/24` |
 
 ---
@@ -40,13 +40,13 @@
 | **IP Quản trị Switch L2** | `SW-ACC-FIN` | 2960-24TT | `192.168.30.11` | `255.255.255.0` | `192.168.30.1` | — |
 | **IP Quản trị Switch L2** | `SW-ACC-SALE` | 2960-24TT | `192.168.40.11` | `255.255.255.0` | `192.168.40.1` | — |
 | **IP Quản trị Switch L2** | `SW-ACC-SRV` | 2960-24TT | `192.168.99.13` | `255.255.255.0` | `192.168.99.1` | — |
-| **Thiết bị ngoài Internet** | `DNS-SERVER` | Server-PT | `8.8.8.8` | `255.255.255.0` | `8.8.8.1` | `8.8.8.8` |
-| **Thiết bị ngoài Internet** | `WEB-SERVER` | Server-PT | `8.8.8.10` | `255.255.255.0` | `8.8.8.1` | `8.8.8.8` |
-| **Thiết bị ngoài Internet** | `REMOTE-CLIENT` | Laptop / PC | `8.8.8.100` | `255.255.255.0` | `8.8.8.1` | `8.8.8.8` |
+| **Thiết bị ngoài Internet (`SW-ISP`)** | `DNS-SERVER` | Server-PT | `8.8.8.8` | `255.255.255.0` | `8.8.8.1` | `8.8.8.8` |
+| **Thiết bị ngoài Internet (`SW-ISP`)** | `WEB-SERVER` | Server-PT | `8.8.8.10` | `255.255.255.0` | `8.8.8.1` | `8.8.8.8` |
+| **Thiết bị ngoài Internet (`SW-ISP`)** | `REMOTE-CLIENT` | Laptop / PC | `8.8.8.100` | `255.255.255.0` | `8.8.8.1` | `8.8.8.8` |
 
 ---
 
-## 4. Bảng đấu nối cổng chi tiết trên tầng Access, Distribution (3650) & Wi-Fi Văn phòng
+## 4. Bảng đấu nối cổng chi tiết trên tầng Access, Distribution (3650), Wi-Fi & Biên ISP (`SW-ISP`)
 
 ### Đấu nối thiết bị đầu cuối, AP & máy chủ trên tầng Access
 | Switch Access | Cổng Switch | Thiết bị đấu nối | Chế độ cổng / VLAN | Bảo mật cổng |
@@ -76,3 +76,11 @@
 | `SW-ACC-FIN` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/3` | `GigabitEthernet1/0/3` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
 | `SW-ACC-SALE` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/4` | `GigabitEthernet1/0/4` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
 | `SW-ACC-SRV` | `Gi0/1` $\rightarrow$ Dist1 / `Gi0/2` $\rightarrow$ Dist2 | `GigabitEthernet1/0/5` | `GigabitEthernet1/0/5` | Trunk 802.1Q (`10,20,30,40,50,99`), DHCP Snooping & DAI Trust |
+
+### Đấu nối cụm mạng ngoài phía ISP (`SW-ISP` – `2960-24TT`)
+| Switch Biên | Cổng `SW-ISP` | Thiết bị đấu nối | Loại cáp | Ghi chú |
+| :--- | :--- | :--- | :--- | :--- |
+| `SW-ISP` | `Gi0/1` | `R-ISP` (`Gi0/1`) | Copper Straight-Through | Uplink lên Router ISP (`8.8.8.1`) |
+| `SW-ISP` | `Fa0/1` | `DNS-SERVER` (`8.8.8.8`) | Copper Straight-Through | Máy chủ DNS phía mạng ngoài |
+| `SW-ISP` | `Fa0/2` | `WEB-SERVER` (`8.8.8.10`) | Copper Straight-Through | Máy chủ Web kiểm thử NAT/PAT |
+| `SW-ISP` | `Fa0/3` | `REMOTE-CLIENT` (`8.8.8.100`) | Copper Straight-Through | Thiết bị giả lập kết nối từ Internet / SSTP VPN |
