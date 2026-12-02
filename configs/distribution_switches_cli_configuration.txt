@@ -1,7 +1,8 @@
 ! ==============================================================================
 ! CẤU HÌNH DISTRIBUTION SWITCHES (L3 - 3560-24PS)
 ! Bao gồm: SW-DIST1 và SW-DIST2
-! Tính năng: VLAN, Trunk, STP Root, SVI, DHCP Relay, OSPF Area 0, Route VPN Pool
+! Tính năng: VLAN, Trunk, STP Root, SVI, DHCP Relay, Extended ACL (chặn HR & SALE
+!            truy cập SERVERS), OSPF Area 0, Route VPN Pool
 ! ==============================================================================
 
 ! --- 1. SW-DIST1 ---
@@ -24,6 +25,17 @@ vlan 99
  name SERVERS
 exit
 
+! Extended ACL chặn HR (VLAN 20) và SALE (VLAN 40) truy cập vùng SERVERS (VLAN 99)
+ip access-list extended ACL-BLOCK-HR-SERVERS
+ deny ip 192.168.20.0 0.0.0.255 192.168.99.0 0.0.0.255
+ permit ip any any
+exit
+
+ip access-list extended ACL-BLOCK-SALE-SERVERS
+ deny ip 192.168.40.0 0.0.0.255 192.168.99.0 0.0.0.255
+ permit ip any any
+exit
+
 interface range Gi0/10 - Gi0/14
  switchport trunk encapsulation dot1q
  switchport mode trunk
@@ -42,6 +54,7 @@ interface Vlan20
  ip address 192.168.20.1 255.255.255.0
  ip helper-address 192.168.99.11
  ip helper-address 192.168.99.12
+ ip access-group ACL-BLOCK-HR-SERVERS in
  no shutdown
 exit
 
@@ -56,6 +69,7 @@ interface Vlan40
  ip address 192.168.40.1 255.255.255.0
  ip helper-address 192.168.99.11
  ip helper-address 192.168.99.12
+ ip access-group ACL-BLOCK-SALE-SERVERS in
  no shutdown
 exit
 
@@ -109,6 +123,17 @@ vlan 99
  name SERVERS
 exit
 
+! Extended ACL chặn HR (VLAN 20) và SALE (VLAN 40) truy cập vùng SERVERS (VLAN 99)
+ip access-list extended ACL-BLOCK-HR-SERVERS
+ deny ip 192.168.20.0 0.0.0.255 192.168.99.0 0.0.0.255
+ permit ip any any
+exit
+
+ip access-list extended ACL-BLOCK-SALE-SERVERS
+ deny ip 192.168.40.0 0.0.0.255 192.168.99.0 0.0.0.255
+ permit ip any any
+exit
+
 interface range Gi0/10 - Gi0/14
  switchport trunk encapsulation dot1q
  switchport mode trunk
@@ -127,6 +152,7 @@ interface Vlan20
  ip address 192.168.20.2 255.255.255.0
  ip helper-address 192.168.99.11
  ip helper-address 192.168.99.12
+ ip access-group ACL-BLOCK-HR-SERVERS in
  no shutdown
 exit
 
@@ -141,6 +167,7 @@ interface Vlan40
  ip address 192.168.40.2 255.255.255.0
  ip helper-address 192.168.99.11
  ip helper-address 192.168.99.12
+ ip access-group ACL-BLOCK-SALE-SERVERS in
  no shutdown
 exit
 
